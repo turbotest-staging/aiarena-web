@@ -1,0 +1,51 @@
+# Turbo Test: runs the Playwright suite across cloud machines.
+# Mirrors the "Playwright tests" job in .github/workflows/aws-deploy.yml.
+# Reference: https://turbo-test.com/setup.md
+
+[env]
+DJANGO_ENVIRONMENT = "DEVELOPMENT"
+DJANGO_ALLOW_ASYNC_UNSAFE = "true"
+NOFAKE_REDIS = "1"
+PYTHONUNBUFFERED = "1"
+POSTGRES_HOST = "127.0.0.1"
+POSTGRES_PORT = "8832"
+POSTGRES_USER = "aiarena"
+POSTGRES_PASSWORD = "aiarena"
+POSTGRES_DATABASE = "aiarena"
+REDIS_HOST = "127.0.0.1"
+REDIS_PORT = "8879"
+
+[base_image]
+commands = '''
+mise use --global python@3.12 node@20 uv@latest
+
+docker run -d --name aiarena_postgres --restart unless-stopped \
+  -p 127.0.0.1:8832:5432 \
+  -e POSTGRES_DB=aiarena -e POSTGRES_USER=aiarena -e POSTGRES_PASSWORD=aiarena \
+  postgres:15
+until docker exec aiarena_postgres pg_isready -U aiarena; do sleep 1; done
+
+docker run -d --name aiarena_redis --restart unless-stopped \
+  -p 127.0.0.1:8879:6379 \
+  redis:7.2.6
+until docker exec aiarena_redis redis-cli ping; do sleep 1; done
+'''
+
+[before_test_run]
+commands = '''
+until docker exec aiarena_postgres pg_isready -U aiarena; do sleep 1; done
+until docker exec aiarena_redis redis-cli ping; do sleep 1; done
+
+uv sync --locked --all-extras --dev
+uv run python manage.py graphql_schema
+uv run python manage.py generate_url_definitions
+
+(cd aiarena/frontend-spa && npm ci && npm run relay && npm run build)
+
+uv run python manage.py collectstatic --noinput
+uv run playwright install --with-deps chromium
+'''
+
+[test_run.default]
+command = "uv run pytest -m playwright"
+files = ["aiarena/core/tests/playwright/test_*.py"]
