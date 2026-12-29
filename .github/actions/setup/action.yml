@@ -1,0 +1,49 @@
+name: Set up aiarena for Playwright tests
+inputs:
+  browsers:
+    description: arguments to playwright install (none to skip)
+    default: --with-deps chromium
+runs:
+  using: composite
+  steps:
+    - name: Start database services
+      shell: bash
+      run: docker compose up -d builtin_db redis
+    - name: Wait for services to be ready
+      shell: bash
+      run: |
+        until docker compose exec builtin_db pg_isready -U aiarena; do sleep 2; done
+        until docker compose exec redis redis-cli ping; do sleep 2; done
+    - uses: actions/setup-python@v6
+      with:
+        python-version-file: pyproject.toml
+    - uses: astral-sh/setup-uv@v8.2.0
+      with:
+        enable-cache: true
+    - name: Install the project
+      shell: bash
+      run: uv sync --locked --all-extras --dev
+    - name: Generate GraphQL schema and URL definitions
+      shell: bash
+      run: |
+        uv run python manage.py graphql_schema
+        uv run python manage.py generate_url_definitions
+    - uses: actions/setup-node@v6
+      with:
+        node-version: 20
+        cache: npm
+        cache-dependency-path: aiarena/frontend-spa/package-lock.json
+    - name: Build the frontend
+      shell: bash
+      working-directory: aiarena/frontend-spa
+      run: |
+        npm ci
+        npm run relay
+        npm run build
+    - name: Collect static files
+      shell: bash
+      run: uv run python manage.py collectstatic --noinput
+    - name: Install Playwright browsers
+      if: inputs.browsers != 'none'
+      shell: bash
+      run: uv run playwright install ${{ inputs.browsers }}

@@ -1,0 +1,22 @@
+{
+    "aiarena/core/tests/playwright/test_arena_clients.py::test_arena_client_page[chromium]": 2.2457729870000094,
+    "aiarena/core/tests/playwright/test_arena_clients.py::test_arena_clients_page_lists_clients[chromium]": 9.481703253999996,
+    "aiarena/core/tests/playwright/test_auth.py::test_login[chromium]": 3.0145726780000075,
+    "aiarena/core/tests/playwright/test_auth.py::test_login_follows_next[chromium]": 2.193349767000001,
+    "aiarena/core/tests/playwright/test_auth.py::test_login_with_wrong_credentials[chromium]": 1.3888333470000305,
+    "aiarena/core/tests/playwright/test_auth.py::test_register_lands_on_check_your_email[chromium]": 2.074202595999992,
+    "aiarena/core/tests/playwright/test_match_queue.py::test_empty_match_queue[chromium]": 1.2073327349999943,
+    "aiarena/core/tests/playwright/test_match_queue.py::test_match_queue_page[chromium]": 2.9751662060000115,
+    "aiarena/core/tests/playwright/test_profile.py::test_generating_first_api_token_does_not_ask[chromium]": 2.6609910169999864,
+    "aiarena/core/tests/playwright/test_profile.py::test_regenerating_api_token_asks_first[chromium]": 2.78532896400003,
+    "aiarena/core/tests/playwright/test_profile.py::test_unlinking_discord_asks_first[chromium]": 2.8299665010000012,
+    "aiarena/core/tests/playwright/test_profile.py::test_unlinking_patreon_asks_first[chromium]": 3.2471085120000396,
+    "aiarena/core/tests/playwright/test_react_spa.py::test_request_match_form[chromium-Map Pool]": 3.852709814000008,
+    "aiarena/core/tests/playwright/test_react_spa.py::test_request_match_form[chromium-Specific Map]": 4.1804076920000455,
+    "aiarena/core/tests/playwright/test_react_spa.py::test_spa_redirect_to_django_login_if_no_user[chromium]": 1.8253117700000132,
+    "aiarena/core/tests/playwright/test_react_spa.py::test_spa_userbots_shows_active_competition_participations[chromium]": 5.073922250999971,
+    "aiarena/core/tests/playwright/test_react_spa.py::test_spa_userbots_shows_create_bot[chromium]": 2.8446062229999995,
+    "aiarena/core/tests/playwright/test_results.py::test_results_page_lists_results[chromium]": 1.735446603000014,
+    "aiarena/core/tests/playwright/test_reverse_url.py::test_reverse_url_matches_django_reverse[chromium]": 1.7492611030000091,
+    "aiarena/core/tests/playwright/test_traffic_classification.py::test_browser_tests_look_like_real_users[chromium]": 0.1286540959999911
+}

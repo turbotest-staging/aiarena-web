@@ -1,0 +1,95 @@
+name: Playwright timings
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [tt-111-timings]
+
+env:
+  DJANGO_ENVIRONMENT: DEVELOPMENT
+  DJANGO_ALLOW_ASYNC_UNSAFE: true
+  PYTHONUNBUFFERED: 1
+
+jobs:
+  serial:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - name: Run tests
+        run: uv run --with pytest-split==0.11.0 pytest -m playwright --durations=0 --store-durations
+      - uses: actions/upload-artifact@v7
+        with:
+          name: durations-serial
+          path: .test_durations
+          include-hidden-files: true
+
+  xdist:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        workers: [auto, "2", "4"]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - name: Run tests
+        run: uv run pytest -m playwright -n ${{ matrix.workers }} --reuse-db --durations=0
+      - name: List test databases
+        if: always()
+        run: docker compose exec builtin_db psql -U aiarena -d postgres -Atc "select datname from pg_database where datname like 'test_%'"
+
+  split:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        algorithm: [duration_based_chunks, least_duration]
+        group: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - name: Run tests
+        run: |
+          uv run --with pytest-split==0.11.0 pytest -m playwright --splits 4 --group ${{ matrix.group }} \
+            --splitting-algorithm ${{ matrix.algorithm }} --store-durations --clean-durations --durations=0 -v
+      - uses: actions/upload-artifact@v7
+        with:
+          name: durations-${{ matrix.algorithm }}-${{ matrix.group }}
+          path: .test_durations
+          include-hidden-files: true
+
+  combine:
+    needs: split
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: durations-least_duration-*
+      - run: |
+          ls -la durations-*
+          jq -s 'add' durations-*/.test_durations > .test_durations
+          jq 'length' .test_durations
+          cat .test_durations
+      - uses: actions/upload-artifact@v7
+        with:
+          name: durations-combined
+          path: .test_durations
+          include-hidden-files: true
+
+  browsers:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        install: ["--with-deps", "--with-deps chromium", "--with-deps --only-shell chromium", none]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+        with:
+          browsers: ${{ matrix.install }}
+      - name: Run tests
+        run: |
+          channel=""
+          [ "${{ matrix.install }}" = none ] && channel="--browser-channel chrome"
+          uv run pytest -m playwright $channel --durations=5
