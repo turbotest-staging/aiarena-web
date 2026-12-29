@@ -1,0 +1,27 @@
+name: xdist repeats
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [tt-111-xdist]
+
+env:
+  DJANGO_ENVIRONMENT: DEVELOPMENT
+  DJANGO_ALLOW_ASYNC_UNSAFE: true
+  PYTHONUNBUFFERED: 1
+
+jobs:
+  xdist:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        workers: ["0", "2", "4"]
+        rep: [1, 2, 3]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/setup
+      - run: nproc
+      - name: Run tests
+        run: uv run pytest -m playwright -n ${{ matrix.workers }} --durations=8

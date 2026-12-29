@@ -3,7 +3,7 @@ name: Playwright timings
 on:
   workflow_dispatch:
   push:
-    branches: [tt-111-timings]
+    branches: [tt-111-timings-off]
 
 env:
   DJANGO_ENVIRONMENT: DEVELOPMENT
